@@ -1,0 +1,21 @@
+<div class="flex flex-col gap-2">
+  <span class="text-sm font-medium text-slate-700">{{ heading }}</span>
+  <div
+    class="flex flex-wrap gap-2"
+    role="group"
+    [attr.aria-label]="ariaLabel"
+  >
+    @for (col of columns; track col.name) {
+      <button
+        type="button"
+        class="chip inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 disabled:cursor-not-allowed disabled:opacity-60"
+        [class.chip--on]="col.selected"
+        [class.chip--off]="!col.selected"
+        [disabled]="disabled"
+        (click)="toggle(col)"
+      >
+        {{ col.name }}
+      </button>
+    }
+  </div>
+</div>

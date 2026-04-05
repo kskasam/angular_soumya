@@ -1,0 +1,111 @@
+Migration Validation API — curl examples
+========================================
+Matches the Angular UI payload shape: MigrationValidationRunPayload
+(Model: src/app/core/models/migration-validation.model.ts)
+
+Replace the URL with your real endpoint. Uncomment Authorization if needed.
+
+------------------------------------------------------------------------------
+1) SAMPLING mode (default UI behaviour — includes samplingPercentage)
+------------------------------------------------------------------------------
+
+curl -sS -X POST 'https://your-api.example.com/api/migration/validation/run' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  -d '{
+    "source": {
+      "server": "sql-prod-01",
+      "database": "SalesDB",
+      "table": "dbo.Orders",
+      "includedColumnNames": [
+        "OrderID",
+        "CustomerID",
+        "OrderDate",
+        "TotalAmount",
+        "ShippingAddress"
+      ],
+      "excludedColumnNames": [
+        "created_date",
+        "updated_date",
+        "system_id"
+      ],
+      "dateFilterColumnNames": ["OrderDate"]
+    },
+    "target": {
+      "server": "hive-prod",
+      "database": "curated_sales",
+      "table": "orders_fact",
+      "includedColumnNames": [
+        "order_id",
+        "customer_id",
+        "order_date",
+        "total_amount_usd",
+        "shipping_address"
+      ],
+      "excludedColumnNames": [
+        "created_date",
+        "updated_date",
+        "system_id"
+      ],
+      "dateFilterColumnNames": ["order_date"]
+    },
+    "options": {
+      "mode": "SAMPLING",
+      "samplingPercentage": 10,
+      "startDate": "2026-03-06",
+      "endDate": "2026-04-05"
+    }
+  }'
+
+Optional auth header (uncomment and set token):
+  -H 'Authorization: Bearer YOUR_TOKEN_HERE' \
+
+------------------------------------------------------------------------------
+2) FULL mode (omit samplingPercentage)
+------------------------------------------------------------------------------
+
+curl -sS -X POST 'https://your-api.example.com/api/migration/validation/run' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  -d '{
+    "source": {
+      "server": "sql-prod-01",
+      "database": "SalesDB",
+      "table": "dbo.Orders",
+      "includedColumnNames": ["OrderID", "CustomerID"],
+      "excludedColumnNames": [],
+      "dateFilterColumnNames": ["OrderDate"]
+    },
+    "target": {
+      "server": "hive-prod",
+      "database": "curated_sales",
+      "table": "orders_fact",
+      "includedColumnNames": ["order_id", "customer_id"],
+      "excludedColumnNames": [],
+      "dateFilterColumnNames": ["order_date"]
+    },
+    "options": {
+      "mode": "FULL",
+      "startDate": "2026-03-06",
+      "endDate": "2026-04-05"
+    }
+  }'
+
+------------------------------------------------------------------------------
+3) Using a JSON file (easier to edit large payloads)
+------------------------------------------------------------------------------
+
+Save the body as payload.json, then:
+
+curl -sS -X POST 'https://your-api.example.com/api/migration/validation/run' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  -d @payload.json
+
+------------------------------------------------------------------------------
+Field rules
+------------------------------------------------------------------------------
+- options.mode: "FULL" | "SAMPLING"
+- If mode is FULL: do not send samplingPercentage.
+- If mode is SAMPLING: send samplingPercentage as a number (e.g. 10).
+- startDate / endDate: strings "YYYY-MM-DD" (same as HTML date inputs).

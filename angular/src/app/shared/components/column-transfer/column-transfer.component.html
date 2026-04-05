@@ -1,0 +1,59 @@
+<div class="space-y-4">
+  <div class="flex flex-col gap-2">
+    <span class="text-sm font-medium text-slate-700">{{ includedHeading }}</span>
+    <div
+      class="zone zone--included flex min-h-[2.5rem] flex-wrap gap-2 rounded-lg border border-slate-200 bg-slate-50/40 px-2 py-1.5 transition-colors"
+      [class.zone--active]="dragOverIncluded()"
+      (dragover)="onDragOverZone($event, 'included')"
+      (dragleave)="onDragLeaveZone($event, 'included')"
+      (drop)="onDropIncluded($event)"
+      role="group"
+      [attr.aria-label]="includedAriaLabel"
+    >
+      @for (name of includedColumnsCtrl.value; track name) {
+        <button
+          type="button"
+          draggable="true"
+          class="chip chip--included cursor-grab active:cursor-grabbing"
+          (dragstart)="onDragStart($event, name, 'included')"
+        >
+          {{ name }}
+        </button>
+      } @empty {
+        <p class="text-xs text-slate-500 italic py-0.5">Drag chips back from Excluded.</p>
+      }
+    </div>
+    <p class="text-xs text-slate-500">Drag a chip into Excluded to remove it from validation scope.</p>
+  </div>
+
+  <div
+    class="ex-inline flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3 w-full"
+  >
+    <span class="text-sm font-medium text-slate-700 shrink-0 sm:pt-0.5">{{ excludedHeading }}</span>
+    <div
+      class="zone zone--excluded flex min-h-[2.25rem] flex-1 min-w-0 flex-nowrap items-center gap-1 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/80 px-2 py-1 transition-all overflow-x-auto"
+      [class.zone--active]="dragOverExcluded()"
+      (dragover)="onDragOverZone($event, 'excluded')"
+      (dragleave)="onDragLeaveZone($event, 'excluded')"
+      (drop)="onDropExcluded($event)"
+      role="region"
+      [attr.aria-label]="excludedDropHint"
+      [attr.title]="excludedDropHint"
+    >
+      @for (name of excludedColumnsCtrl.value; track name) {
+        <button
+          type="button"
+          draggable="true"
+          class="chip chip--excluded shrink-0 cursor-grab active:cursor-grabbing"
+          (dragstart)="onDragStart($event, name, 'excluded')"
+        >
+          {{ name }}
+        </button>
+      } @empty {
+        <span class="truncate text-xs text-slate-500 italic whitespace-nowrap py-0.5">
+          {{ excludedDropHint }}
+        </span>
+      }
+    </div>
+  </div>
+</div>

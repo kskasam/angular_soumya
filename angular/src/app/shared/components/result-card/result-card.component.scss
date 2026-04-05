@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.result-card {
+  border-color: rgb(226 232 240);
+}
+
+.result-card--success {
+  border-color: rgb(167 243 208);
+}
+
+.result-card--danger {
+  border-color: rgb(254 202 202);
+}
+
+.icon-wrap--success {
+  background-color: rgb(209 250 229);
+}
+
+.icon-wrap--danger {
+  background-color: rgb(255 228 230);
+}

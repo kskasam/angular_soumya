@@ -1,0 +1,46 @@
+<div
+  class="df-inline flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3 w-full"
+>
+  <span
+    class="text-sm font-medium text-slate-700 shrink-0 sm:pt-0.5"
+    [attr.id]="labelId"
+  >
+    {{ heading }}
+  </span>
+
+  <div
+    class="zone flex min-h-[2.25rem] flex-1 min-w-0 flex-nowrap items-center gap-1 rounded-lg border border-dashed px-2 py-1 transition-all overflow-x-auto"
+    [class.zone--active]="dragOver()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+    role="group"
+    [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="labelId"
+    [attr.title]="hint"
+  >
+    @for (name of dateFilterColumnsCtrl.value; track name) {
+      <span
+        class="chip chip--name inline-flex shrink-0 items-center gap-0.5 rounded-full border px-1.5 py-0 font-medium"
+      >
+        <span class="max-w-[10rem] truncate" [attr.title]="name">{{ name }}</span>
+        <button
+          type="button"
+          class="remove-btn rounded-full p-0.5 text-violet-700 hover:bg-violet-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+          (click)="remove(name)"
+          [attr.aria-label]="'Remove ' + name + ' from date filter'"
+        >
+          <svg class="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"
+            />
+          </svg>
+        </button>
+      </span>
+    } @empty {
+      <span class="truncate text-[0.625rem] leading-tight text-slate-500 italic whitespace-nowrap py-0.5">
+        {{ dropPlaceholder }}
+      </span>
+    }
+  </div>
+</div>

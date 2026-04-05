@@ -1,0 +1,13 @@
+:host {
+  display: inline-flex;
+}
+
+.badge--match {
+  background-color: rgb(220 252 231);
+  color: rgb(22 101 52);
+}
+
+.badge--mismatch {
+  background-color: rgb(254 226 226);
+  color: rgb(185 28 28);
+}

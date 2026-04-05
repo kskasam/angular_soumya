@@ -1,0 +1,403 @@
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+  <form [formGroup]="form" (ngSubmit)="runValidation()" class="space-y-8" novalidate>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+      <!-- SOURCE -->
+      <section
+        class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
+        aria-labelledby="source-heading"
+      >
+        <div class="flex items-start justify-between gap-4 mb-6">
+          <div>
+            <h2 id="source-heading" class="text-base font-semibold text-slate-900">Source</h2>
+            <p class="text-sm text-slate-500 mt-0.5">SQL Server connection &amp; column scope</p>
+          </div>
+          <span
+            class="shrink-0 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-600/10"
+            >SQL Server</span
+          >
+        </div>
+
+        <div class="space-y-4" formGroupName="source">
+          <app-dropdown-select
+            formControlName="server"
+            label="Server"
+            [options]="sqlServers"
+            placeholder="Select server"
+          />
+          <app-dropdown-select
+            formControlName="database"
+            label="Database"
+            [options]="sqlDatabases"
+            placeholder="Select database"
+          />
+          <app-dropdown-select
+            formControlName="table"
+            label="Table"
+            [options]="sqlTables"
+            placeholder="Select table"
+          />
+
+          <app-column-transfer
+            [includedColumnsCtrl]="form.controls.source.controls.includedColumnNames"
+            [excludedColumnsCtrl]="form.controls.source.controls.excludedColumnNames"
+            includedHeading="Included columns"
+            excludedHeading="Excluded columns"
+            includedAriaLabel="Source included columns"
+            excludedDropHint="Drop from Included"
+          />
+          @if (
+            form.controls.source.controls.includedColumnNames.invalid &&
+            form.controls.source.controls.includedColumnNames.touched
+          ) {
+            <p class="text-xs text-rose-600">Keep at least one column in Included to run validation.</p>
+          }
+
+          <div class="pt-4">
+            <app-column-date-filter-drop
+              [includedColumnsCtrl]="form.controls.source.controls.includedColumnNames"
+              [dateFilterColumnsCtrl]="form.controls.source.controls.dateFilterColumnNames"
+              heading="Date filter (Source)"
+              dropPlaceholder="Drop from Included"
+              hint="Drag a column from Included. Validation start/end dates apply to Source using these columns only. Column stays in Included."
+              ariaLabel="Source date filter columns"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- TARGET -->
+      <section
+        class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
+        aria-labelledby="target-heading"
+      >
+        <div class="flex items-start justify-between gap-4 mb-6">
+          <div>
+            <h2 id="target-heading" class="text-base font-semibold text-slate-900">Target</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Hive connection &amp; column scope</p>
+          </div>
+          <span
+            class="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/15"
+            >Hive</span
+          >
+        </div>
+
+        <div class="space-y-4" formGroupName="target">
+          <app-dropdown-select
+            formControlName="server"
+            label="Server"
+            [options]="hiveServers"
+            placeholder="Select server"
+          />
+          <app-dropdown-select
+            formControlName="database"
+            label="Database"
+            [options]="hiveDatabases"
+            placeholder="Select database"
+          />
+          <app-dropdown-select
+            formControlName="table"
+            label="Table"
+            [options]="hiveTables"
+            placeholder="Select table"
+          />
+
+          <app-column-transfer
+            [includedColumnsCtrl]="form.controls.target.controls.includedColumnNames"
+            [excludedColumnsCtrl]="form.controls.target.controls.excludedColumnNames"
+            includedHeading="Included columns"
+            excludedHeading="Excluded columns"
+            includedAriaLabel="Target included columns"
+            excludedDropHint="Drop from Included"
+          />
+          @if (
+            form.controls.target.controls.includedColumnNames.invalid &&
+            form.controls.target.controls.includedColumnNames.touched
+          ) {
+            <p class="text-xs text-rose-600">Keep at least one column in Included to run validation.</p>
+          }
+
+          <div class="pt-4">
+            <app-column-date-filter-drop
+              [includedColumnsCtrl]="form.controls.target.controls.includedColumnNames"
+              [dateFilterColumnsCtrl]="form.controls.target.controls.dateFilterColumnNames"
+              heading="Date filter (Target)"
+              dropPlaceholder="Drop from Included"
+              hint="Drag a column from Included. Same start/end dates apply to Target using these columns (names can differ from Source)."
+              ariaLabel="Target date filter columns"
+            />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (includedColumnCountsDiffer()) {
+      <div
+        class="rounded-xl border border-amber-200/90 bg-amber-50/90 px-4 py-3 text-sm text-amber-950 shadow-sm"
+        role="status"
+        aria-live="polite"
+      >
+        <p class="m-0 leading-relaxed">
+          <span class="font-semibold">Column counts differ.</span>
+          Source has <strong>{{ sourceIncludedCount() }}</strong> included column(s) and Target has
+          <strong>{{ targetIncludedCount() }}</strong>. Ensure your API defines how columns are mapped
+          between the two tables before comparing data.
+        </p>
+      </div>
+    }
+
+    <!-- VALIDATION OPTIONS -->
+    <section
+      class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm"
+      aria-labelledby="options-heading"
+    >
+      <h2 id="options-heading" class="text-base font-semibold text-slate-900 mb-4">Validation options</h2>
+
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between" formGroupName="options">
+        <div class="flex flex-col gap-6 lg:flex-row lg:gap-10 flex-1">
+          <fieldset class="space-y-3 min-w-0">
+            <legend class="text-sm font-medium text-slate-700">Run mode</legend>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+              <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer group">
+                <input
+                  type="radio"
+                  formControlName="mode"
+                  value="FULL"
+                  class="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span class="group-hover:text-slate-900 transition-colors">Full data (all records)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer group">
+                <input
+                  type="radio"
+                  formControlName="mode"
+                  value="SAMPLING"
+                  class="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span class="group-hover:text-slate-900 transition-colors">Sampling %</span>
+              </label>
+            </div>
+
+            @if (form.controls.options.controls.mode.value === 'SAMPLING') {
+              <div class="flex flex-col gap-1 max-w-xs animate-in fade-in duration-200">
+                <label class="text-sm font-medium text-slate-700" for="samplingPct">Sampling percentage</label>
+                <div class="relative">
+                  <input
+                    id="samplingPct"
+                    type="number"
+                    min="1"
+                    max="100"
+                    formControlName="samplingPercent"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2.5 pr-10 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50 disabled:text-slate-500"
+                  />
+                  <span
+                    class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 text-sm"
+                    >%</span
+                  >
+                </div>
+                @if (
+                  form.controls.options.controls.samplingPercent.invalid &&
+                  form.controls.options.controls.samplingPercent.touched
+                ) {
+                  <p class="text-xs text-rose-600">Enter a percentage between 1 and 100.</p>
+                }
+              </div>
+            }
+          </fieldset>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+            <div class="flex flex-col gap-1.5 sm:col-span-2">
+              <span class="text-sm font-medium text-slate-700">Date range (applies per table)</span>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                Start and end dates are applied to the <strong>Source</strong> table using
+                <strong>Date filter columns (Source)</strong>, and to the <strong>Target</strong> table using
+                <strong>Date filter columns (Target)</strong>. You can use different column names on each side (e.g.
+                <code class="text-slate-700">OrderDate</code> vs <code class="text-slate-700">order_date</code>).
+              </p>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-slate-700" for="startDate">Start date</label>
+              <input
+                id="startDate"
+                type="date"
+                formControlName="startDate"
+                class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-slate-700" for="endDate">End date</label>
+              <input
+                id="endDate"
+                type="date"
+                formControlName="endDate"
+                class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-stretch lg:items-end gap-3 w-full lg:w-auto">
+          @if (loading()) {
+            <div class="w-full lg:w-56 space-y-1.5 order-2 lg:order-1">
+              <div class="flex justify-between text-xs text-slate-500">
+                <span>Validation progress</span>
+                <span>{{ progress() }}%</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-300 ease-out"
+                  [style.width.%]="progress()"
+                ></div>
+              </div>
+            </div>
+          }
+          <button
+            type="submit"
+            class="order-1 lg:order-2 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px] w-full sm:w-auto lg:min-w-[11rem]"
+            [disabled]="loading()"
+          >
+            @if (loading()) {
+              <svg
+                class="h-4 w-4 animate-spin text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path
+                  class="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+              <span>Running…</span>
+            } @else {
+              <span>Run validation</span>
+            }
+          </button>
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <!-- RESULTS -->
+  @if (hasRun() && response(); as res) {
+    <section
+      class="space-y-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-300"
+      aria-labelledby="results-heading"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <h2 id="results-heading" class="text-base font-semibold text-slate-900">Results</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <app-result-card
+          title="Total records matched"
+          [primaryText]="matchedRecordsSummary(res)"
+          secondaryText="Green indicates row-level parity within the selected window."
+          variant="success"
+        />
+        <app-result-card
+          title="Mismatched columns count"
+          [primaryText]="res.summary.mismatchColumnCount.toLocaleString()"
+          secondaryText="Schema or type differences detected in the column mapping."
+          variant="danger"
+        />
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="text-sm font-semibold text-slate-800">Column-level differences</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50">
+              <tr>
+                <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-600">Column name</th>
+                <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-600">Source type</th>
+                <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-600">Target type</th>
+                <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-600">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              @for (row of res.columnResults; track row.columnName) {
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">{{ row.columnName }}</td>
+                  <td class="px-4 py-3 text-slate-600 font-mono text-xs">{{ row.sourceType }}</td>
+                  <td class="px-4 py-3 text-slate-600 font-mono text-xs">{{ row.targetType }}</td>
+                  <td class="px-4 py-3">
+                    <app-status-badge
+                      [status]="row.status"
+                      [tooltip]="row.status === 'MISMATCH' ? (row.mismatchDetail || 'Type mismatch') : ''"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button
+          type="button"
+          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+          (click)="downloadReport()"
+        >
+          Download report
+        </button>
+      </div>
+    </section>
+  }
+</div>
+
+@if (columnCountMismatchDialog()) {
+  <div
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]"
+    role="presentation"
+    (click)="dismissColumnCountMismatchDialog()"
+  >
+    <div
+      class="relative w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-xl"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="column-mismatch-title"
+      aria-describedby="column-mismatch-desc"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex gap-3">
+        <div
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600"
+          aria-hidden="true"
+        >
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+            />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h2 id="column-mismatch-title" class="text-base font-semibold text-slate-900">
+            Included column count mismatch
+          </h2>
+          <p id="column-mismatch-desc" class="mt-2 text-sm text-slate-600 leading-relaxed">
+            Source and Target must have the same number of included columns for this validation run, or your
+            backend must accept a column mapping. Right now they differ by
+            <strong>{{ includedColumnCountDifference() }}</strong> column(s): Source
+            <strong>{{ sourceIncludedCount() }}</strong>, Target <strong>{{ targetIncludedCount() }}</strong>.
+            Adjust the Included lists or implement mapping on the server, then try again.
+          </p>
+          <div class="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              (click)="dismissColumnCountMismatchDialog()"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

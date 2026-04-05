@@ -1,0 +1,31 @@
+.zone {
+  border-color: rgb(196 181 253);
+  background-color: rgb(245 243 255 / 0.45);
+  scrollbar-width: thin;
+}
+
+.zone::-webkit-scrollbar {
+  height: 4px;
+}
+
+.zone::-webkit-scrollbar-thumb {
+  background: rgb(196 181 253);
+  border-radius: 9999px;
+}
+
+.zone--active {
+  border-color: rgb(139 92 246);
+  background-color: rgb(237 233 254 / 0.95);
+  box-shadow: 0 0 0 1px rgb(139 92 246 / 0.35);
+}
+
+.chip {
+  border-color: rgb(196 181 253);
+  background-color: rgb(237 233 254);
+  color: rgb(76 29 149);
+}
+
+.chip--name {
+  font-size: 0.625rem;
+  line-height: 1.25;
+}
